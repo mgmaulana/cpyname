@@ -108,7 +108,7 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <span id="extractBtnText">Ekstrak Teks & Nomor</span>
+                        <span id="extractBtnText">Ekstrak Nama</span>
                     </button>
                 </div>
             </div>
@@ -164,7 +164,7 @@
                         </div>
                         <h4 class="text-sm font-semibold text-slate-700 mb-1">Belum ada hasil</h4>
                         <p class="text-xs text-slate-500 max-w-xs">
-                            Unggah gambar di sebelah kiri lalu klik tombol <strong>Ekstrak Teks &amp; Nomor</strong> untuk melihat hasilnya di sini.
+                            Unggah gambar di sebelah kiri lalu klik tombol <strong>Ekstrak Nama</strong> untuk melihat hasilnya di sini.
                         </p>
                     </div>
 
@@ -219,7 +219,7 @@
         // --- State ---
         let currentBase64 = null;
         let currentMimeType = null;
-        let extractionMode = 'all';
+        let extractionMode = 'names';
         let extractedLines = [];
         let currentView = 'list'; // 'list' | 'edit'
         let toastTimeout = null;
@@ -435,15 +435,10 @@
                 const left = document.createElement('div');
                 left.className = 'flex items-center gap-3 min-w-0 flex-1';
 
-                const num = document.createElement('span');
-                num.className = 'w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-500 text-[11px] font-semibold flex items-center justify-center shrink-0';
-                num.textContent = index + 1;
-
                 const textEl = document.createElement('span');
                 textEl.className = 'text-sm font-medium text-slate-800 break-words';
                 textEl.textContent = line;
 
-                left.appendChild(num);
                 left.appendChild(textEl);
 
                 const copyBtn = document.createElement('button');
@@ -469,7 +464,7 @@
         copyAllBtn.addEventListener('click', () => {
             const textToCopy = currentView === 'edit' ? editTextarea.value.trim() : extractedLines.join('\n');
             if (textToCopy) {
-                copyTextToClipboard(textToCopy, 'Semua hasil berhasil disalin!');
+                copyTextToClipboard(textToCopy, 'Nama berhasil disalin!');
             }
         });
 
@@ -571,11 +566,15 @@
             const names = [];
 
             for (const line of lines) {
-                const cleaned = line
+                let cleaned = line
                     .replace(/^[\d]+\s*[.)-]?\s*/, '')
                     .replace(/[,;].*$/, '')
                     .replace(/[^A-Za-z\s.'-]/g, '')
                     .replace(/\s+/g, ' ')
+                    .trim();
+
+                cleaned = cleaned
+                    .replace(/^(?:nama\s+(?:penerima|nama)?|name|penerima)\s*/i, '')
                     .trim();
 
                 const words = cleaned.split(/\s+/).filter(Boolean);
@@ -619,17 +618,12 @@
 
             try {
                 const cleaned = await extractTextLocally();
-                const oneParagraph = cleaned
-                    .replace(/\r?\n+/g, ' ')
-                    .replace(/[^\S ]+/g, ' ')
-                    .replace(/\s{2,}/g, ' ')
-                    .trim();
-                const extracted = oneParagraph ? [oneParagraph] : [];
+                const extracted = extractLikelyNames(cleaned);
 
                 if (!cleaned || extracted.length === 0) {
                     extractedLines = [];
                     editTextarea.value = '';
-                    showError('Tidak ada teks atau nomor yang terbaca di dalam gambar tersebut.');
+                    showError('Tidak ada nama yang terbaca di dalam gambar tersebut.');
                     emptyState.classList.remove('hidden');
                     resultCountBadge.classList.add('hidden');
                     copyAllBtn.disabled = true;
@@ -652,7 +646,7 @@
                 extractBtn.disabled = false;
                 extractIcon.classList.remove('hidden');
                 loadingSpinner.classList.add('hidden');
-                extractBtnText.textContent = 'Ekstrak Teks & Nomor';
+                extractBtnText.textContent = 'Ekstrak Nama';
             }
         });
     </script>
