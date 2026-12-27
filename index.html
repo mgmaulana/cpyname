@@ -619,10 +619,12 @@
 
             try {
                 const cleaned = await extractTextLocally();
-                const extracted = cleaned
-                    .split(/\r?\n/)
-                    .map(line => line.trim())
-                    .filter(Boolean);
+                const oneParagraph = cleaned
+                    .replace(/\r?\n+/g, ' ')
+                    .replace(/[^\S ]+/g, ' ')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+                const extracted = oneParagraph ? [oneParagraph] : [];
 
                 if (!cleaned || extracted.length === 0) {
                     extractedLines = [];
