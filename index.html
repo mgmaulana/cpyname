@@ -553,7 +553,7 @@
         }
 
         function extractLikelyNames(text) {
-            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow)$/i;
+            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow|proteksi|xtra|arsam|bik|qris|qr)$/i;
 
             const interfaceText = /^(ganti\s+(profil|foto|gambar)|edit\s+(profile|profil)|profile|profil|refresh|bagikan|share|bikin|buat)$/i;
 
@@ -579,15 +579,21 @@
                     .replace(/^(?:nama\s+(?:penerima|nama)?|name|penerima|pow|profile|profil)\s*/i, '')
                     .trim();
 
+                cleaned = cleaned.replace(/^i\s+(?=[A-Za-z])/i, '').trim();
+
                 const words = cleaned.split(/\s+/).filter(Boolean);
                 if (
-                    cleaned.length < 3 ||
+                    cleaned.length < 2 ||
+                    cleaned.length === 1 ||
+                    /^[\-_.]+$/.test(cleaned) ||
+                    /^[A-Za-z]{1}$/.test(cleaned) ||
                     cleaned.length > 60 ||
                     words.length > 7 ||
                     blacklist.test(cleaned) ||
                     interfaceText.test(cleaned) ||
                     /\b(ganti\s+(profil|foto|gambar)|refresh|profile|profil)\b/i.test(cleaned) ||
-                    /\d/.test(cleaned)
+                    /\d/.test(cleaned) ||
+                    /\b(proteksi|xtra|arsam|qris|merchant|bik|or|and|the)\b/i.test(cleaned)
                 ) {
                     continue;
                 }
