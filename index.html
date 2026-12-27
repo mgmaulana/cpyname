@@ -553,7 +553,9 @@
         }
 
         function extractLikelyNames(text) {
-            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi)$/i;
+            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow)$/i;
+
+            const interfaceText = /^(ganti\s+(profil|foto|gambar)|edit\s+(profile|profil)|profile|profil|refresh|bagikan|share|bikin|buat)$/i;
 
             const lines = text
                 .split(/\r?\n/)
@@ -574,7 +576,7 @@
                     .trim();
 
                 cleaned = cleaned
-                    .replace(/^(?:nama\s+(?:penerima|nama)?|name|penerima)\s*/i, '')
+                    .replace(/^(?:nama\s+(?:penerima|nama)?|name|penerima|pow|profile|profil)\s*/i, '')
                     .trim();
 
                 const words = cleaned.split(/\s+/).filter(Boolean);
@@ -583,6 +585,8 @@
                     cleaned.length > 60 ||
                     words.length > 7 ||
                     blacklist.test(cleaned) ||
+                    interfaceText.test(cleaned) ||
+                    /\b(ganti\s+(profil|foto|gambar)|refresh|profile|profil)\b/i.test(cleaned) ||
                     /\d/.test(cleaned)
                 ) {
                     continue;
