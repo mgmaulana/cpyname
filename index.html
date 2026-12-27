@@ -571,6 +571,7 @@
                 .filter(Boolean);
 
             const names = [];
+            const fallbackNames = [];
 
             for (const line of lines) {
                 let cleaned = line
@@ -587,6 +588,17 @@
                 cleaned = cleaned.replace(/^i\s+(?=[A-Za-z])/i, '').trim();
 
                 const words = cleaned.split(/\s+/).filter(Boolean);
+                const isSafeFallbackName =
+                    cleaned.length >= 2 &&
+                    cleaned.length <= 60 &&
+                    words.length <= 7 &&
+                    /^[A-Za-z][A-Za-z\s.'-]+$/.test(cleaned) &&
+                    !/https?|www|\.com|\.id|@|\d/i.test(cleaned);
+
+                if (isSafeFallbackName && !blacklist.test(cleaned) && !interfaceText.test(cleaned)) {
+                    fallbackNames.push(cleaned);
+                }
+
                 if (
                     cleaned.length < 2 ||
                     cleaned.length === 1 ||
@@ -613,7 +625,11 @@
                 }
             }
 
-            return names;
+            return names.length > 0
+                ? names
+                : fallbackNames.filter((name, index) =>
+                    fallbackNames.findIndex(item => item.toLowerCase() === name.toLowerCase()) === index
+                );
         }
 
         // --- Extract Action ---
@@ -641,17 +657,10 @@
                     extractedLines = [];
                     if (cleaned) {
                         editTextarea.value = cleaned;
-                        emptyState.classList.add('hidden');
-                        editContainer.classList.remove('hidden');
-                        viewToggle.classList.remove('hidden');
-                        currentView = 'edit';
-                        viewEditBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-800 shadow-sm transition-all';
-                        viewListBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
-                        const rawLineCount = cleaned.split(/\r?\n/).map(line => line.trim()).filter(Boolean).length;
-                        resultCountBadge.textContent = `${rawLineCount} teks`;
-                        resultCountBadge.classList.remove('hidden');
-                        copyAllBtn.disabled = false;
-                        showError('Nama belum dapat dipisahkan otomatis. Teks mentah tersedia pada tab Edit Teks.');
+                        emptyState.classList.remove('hidden');
+                        resultCountBadge.classList.add('hidden');
+                        copyAllBtn.disabled = true;
+                        showError('Tidak ada nama yang memenuhi aturan ekstraksi. Teks mentah tersedia pada tab Edit Teks.');
                     } else {
                         editTextarea.value = '';
                         showError('Tidak ada teks yang terbaca di dalam gambar tersebut.');
