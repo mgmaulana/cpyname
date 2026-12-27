@@ -1,57 +1,644 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OCR Nama (Tanpa Simpan)</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; }
-    .box { border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
-    pre { background: #f5f5f5; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalinNama AI - Ekstrak Nama dari Gambar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
 </head>
-<body>
-  <div class="box">
-    <h2>Ambil Nama dari Foto</h2>
-    <p>Diproses langsung di browser (tanpa upload ke server &amp; tanpa menyimpan data).</p>
-    <input id="foto" type="file" accept="image/*" />
-    <p id="status">Pilih foto terlebih dahulu.</p>
-    <pre id="hasil">-</pre>
-  </div>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
-  <script>
-    const input = document.getElementById("foto");
-    const statusEl = document.getElementById("status");
-    const hasilEl = document.getElementById("hasil");
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200">
+                    <!-- Icon Document Scan -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-6 4h4m-4-8h2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">SalinNama <span class="text-indigo-600">AI</span></h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Ekstrak & salin nama dari gambar secara instan</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Siap Digunakan
+                </span>
+            </div>
+        </div>
+    </header>
 
-    function ambilNama(teks) {
-      for (const baris of teks.split(/\r?\n/)) {
-        const m = baris.match(/nama\s*:?\s*(.+)/i);
-        if (m && m[1].trim()) return m[1].trim();
-      }
-      return "Label 'Nama:' tidak ditemukan.";
-    }
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        
+        <!-- Intro Banner -->
+        <div class="text-center max-w-2xl mx-auto mb-8">
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-2">
+                Ekstrak Nama dari Gambar dengan Cepat
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600">
+                Unggah foto KTP, sertifikat, daftar hadir, atau undangan. AI akan mendeteksi nama secara akurat agar bisa langsung Anda salin.
+            </p>
+        </div>
 
-    input.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+        <!-- 2 Column Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Upload & Preview -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-semibold text-slate-800">1. Unggah Gambar</h3>
+                        <span class="text-xs text-slate-400">PNG, JPG, WEBP</span>
+                    </div>
 
-      statusEl.textContent = "Membaca teks...";
-      hasilEl.textContent = "";
+                    <!-- Dropzone Area -->
+                    <div id="dropzone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer transition-all hover:border-indigo-400 hover:bg-indigo-50/40 focus:outline-none focus:ring-2 focus:ring-indigo-500" tabindex="0">
+                        <input id="fileInput" type="file" accept="image/png, image/jpeg, image/webp" class="hidden">
+                        
+                        <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700 mb-1">
+                            Klik untuk memilih atau seret gambar ke sini
+                        </p>
+                        <p class="text-xs text-slate-500">
+                            Atau tekan <kbd class="px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-300 rounded">Ctrl+V</kbd> untuk menempel dari clipboard
+                        </p>
+                    </div>
 
-      const url = URL.createObjectURL(file);
-      try {
-        const { data } = await Tesseract.recognize(url, "ind+eng");
-        hasilEl.textContent = ambilNama(data.text);
-        statusEl.textContent = "Selesai.";
-      } catch (err) {
-        statusEl.textContent = "Gagal memproses gambar.";
-        hasilEl.textContent = String(err);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    });
-  </script>
+                    <!-- Preview Area (Hidden by default) -->
+                    <div id="previewContainer" class="hidden flex-col gap-3">
+                        <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group">
+                            <img id="imagePreview" src="" alt="Pratinjau gambar" class="w-full h-auto max-h-72 object-contain mx-auto">
+                            <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors pointer-events-none"></div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="fileNameDisplay" class="text-xs text-slate-500 truncate max-w-[60%]"></p>
+                            <div class="flex items-center gap-2">
+                                <button id="changeImageBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+                                    Ganti
+                                </button>
+                                <button id="removeImageBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition-colors">
+                                    Hapus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Selection -->
+                    <div class="mt-5 pt-5 border-t border-slate-100">
+                        <label class="block text-xs font-semibold text-slate-700 mb-2">Mode Ekstraksi</label>
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+                            <button type="button" id="modeNamesBtn" data-mode="names" class="mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm">
+                                Hanya Nama
+                            </button>
+                            <button type="button" id="modeAllBtn" data-mode="all" class="mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+                                Semua Teks
+                            </button>
+                        </div>
+                        <p id="modeDescription" class="text-[11px] text-slate-500 mt-2">
+                            AI akan menyaring dan mengambil nama orang saja (tanpa alamat, NIK, atau teks lain).
+                        </p>
+                    </div>
+
+                    <!-- Extract Button -->
+                    <button id="extractBtn" type="button" disabled class="mt-5 w-full py-3 px-4 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow-sm shadow-indigo-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+                        <svg id="extractIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <svg id="loadingSpinner" class="hidden animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="extractBtnText">Ekstrak Nama</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 min-h-[420px] flex flex-col">
+                    
+                    <!-- Result Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-sm font-semibold text-slate-800">2. Hasil Ekstraksi</h3>
+                            <span id="resultCountBadge" class="hidden px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600 border border-indigo-100">
+                                0 item
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- View Toggle: List vs Edit -->
+                            <div id="viewToggle" class="hidden bg-slate-100 p-0.5 rounded-lg flex items-center">
+                                <button type="button" id="viewListBtn" class="px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-800 shadow-sm transition-all">
+                                    Daftar
+                                </button>
+                                <button type="button" id="viewEditBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                                    Edit Teks
+                                </button>
+                            </div>
+                            <button id="copyAllBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                Salin Semua
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Error Message Box -->
+                    <div id="errorBox" class="hidden mb-4 p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h4 class="text-xs font-semibold text-rose-800">Terjadi Kendala</h4>
+                            <p id="errorMessage" class="text-xs text-rose-700 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <h4 class="text-sm font-semibold text-slate-700 mb-1">Belum ada hasil</h4>
+                        <p class="text-xs text-slate-500 max-w-xs">
+                            Unggah gambar di sebelah kiri lalu klik tombol <strong>Ekstrak Nama</strong> untuk melihat hasilnya di sini.
+                        </p>
+                    </div>
+
+                    <!-- Loading State Skeleton -->
+                    <div id="loadingState" class="hidden flex-1 flex flex-col gap-3 py-4">
+                        <div class="flex items-center gap-2 text-xs font-medium text-indigo-600 mb-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+                            Menganalisis gambar dengan AI...
+                        </div>
+                        <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
+                        <div class="h-12 bg-slate-100 rounded-xl animate-pulse"></div>
+                        <div class="h-12 bg-slate-100 rounded-xl animate-pulse w-5/6"></div>
+                        <div class="h-12 bg-slate-100 rounded-xl animate-pulse w-4/6"></div>
+                    </div>
+
+                    <!-- Results List Container -->
+                    <div id="resultsList" class="hidden flex-1 flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- Items injected by JS -->
+                    </div>
+
+                    <!-- Editable Textarea Container -->
+                    <div id="editContainer" class="hidden flex-1 flex flex-col gap-2">
+                        <p class="text-xs text-slate-500">Edit teks di bawah ini jika ada kesalahan penulisan (satu item per baris):</p>
+                        <textarea id="editTextarea" rows="10" class="w-full flex-1 p-3.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all resize-y" placeholder="Hasil teks akan muncul di sini..."></textarea>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 SalinNama AI. Dibuat untuk mempermudah penyalinan teks dari gambar.</p>
+            <p>Didukung oleh Gemini Vision AI</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="toastMessage">Nama berhasil disalin!</span>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        let currentBase64 = null;
+        let currentMimeType = null;
+        let extractionMode = 'names'; // 'names' | 'all'
+        let extractedLines = [];
+        let currentView = 'list'; // 'list' | 'edit'
+        let toastTimeout = null;
+
+        // --- DOM Elements ---
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const changeImageBtn = document.getElementById('changeImageBtn');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+
+        const modeNamesBtn = document.getElementById('modeNamesBtn');
+        const modeAllBtn = document.getElementById('modeAllBtn');
+        const modeDescription = document.getElementById('modeDescription');
+
+        const extractBtn = document.getElementById('extractBtn');
+        const extractIcon = document.getElementById('extractIcon');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const extractBtnText = document.getElementById('extractBtnText');
+
+        const resultCountBadge = document.getElementById('resultCountBadge');
+        const viewToggle = document.getElementById('viewToggle');
+        const viewListBtn = document.getElementById('viewListBtn');
+        const viewEditBtn = document.getElementById('viewEditBtn');
+        const copyAllBtn = document.getElementById('copyAllBtn');
+
+        const errorBox = document.getElementById('errorBox');
+        const errorMessage = document.getElementById('errorMessage');
+        const emptyState = document.getElementById('emptyState');
+        const loadingState = document.getElementById('loadingState');
+        const resultsList = document.getElementById('resultsList');
+        const editContainer = document.getElementById('editContainer');
+        const editTextarea = document.getElementById('editTextarea');
+
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // --- Helper: Show Toast ---
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // --- Helper: Copy to Clipboard (iFrame safe) ---
+        function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin!') {
+            if (!text || !text.trim()) return;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showError('Gagal menyalin teks ke clipboard.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- Helper: Show Error ---
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorBox.classList.remove('hidden');
+        }
+
+        function hideError() {
+            errorBox.classList.add('hidden');
+            errorMessage.textContent = '';
+        }
+
+        // --- File Handling ---
+        function handleFile(file) {
+            if (!file) return;
+            const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
+            if (!validTypes.includes(file.type)) {
+                showError('Format file tidak didukung. Gunakan PNG, JPG, atau WEBP.');
+                return;
+            }
+            hideError();
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target.result;
+                imagePreview.src = dataUrl;
+                // Split base64 header
+                const parts = dataUrl.split(',');
+                currentMimeType = file.type;
+                currentBase64 = parts[1];
+
+                fileNameDisplay.textContent = file.name || 'Gambar dari Clipboard';
+                dropzone.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+                previewContainer.classList.add('flex');
+                extractBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetImage() {
+            currentBase64 = null;
+            currentMimeType = null;
+            fileInput.value = '';
+            imagePreview.src = '';
+            previewContainer.classList.add('hidden');
+            previewContainer.classList.remove('flex');
+            dropzone.classList.remove('hidden');
+            extractBtn.disabled = true;
+            hideError();
+        }
+
+        // Dropzone Events
+        dropzone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-indigo-500', 'bg-indigo-50/70');
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-indigo-500', 'bg-indigo-50/70');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Paste from Clipboard (Ctrl+V)
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (const item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    const blob = item.getAsFile();
+                    handleFile(blob);
+                    showToast('Gambar ditempel dari clipboard!');
+                    break;
+                }
+            }
+        });
+
+        changeImageBtn.addEventListener('click', () => fileInput.click());
+        removeImageBtn.addEventListener('click', resetImage);
+
+        // --- Mode Selection ---
+        function setMode(mode) {
+            extractionMode = mode;
+            if (mode === 'names') {
+                modeNamesBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                modeAllBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+                modeDescription.textContent = 'AI akan menyaring dan mengambil nama orang saja (tanpa alamat, NIK, atau teks lain).';
+                extractBtnText.textContent = 'Ekstrak Nama';
+            } else {
+                modeAllBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
+                modeNamesBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
+                modeDescription.textContent = 'AI akan mengekstrak seluruh teks yang terbaca di dalam gambar secara lengkap.';
+                extractBtnText.textContent = 'Ekstrak Semua Teks';
+            }
+        }
+
+        modeNamesBtn.addEventListener('click', () => setMode('names'));
+        modeAllBtn.addEventListener('click', () => setMode('all'));
+
+        // --- View Toggle (List / Edit) ---
+        function setView(view) {
+            currentView = view;
+            if (view === 'list') {
+                // Sync any edits from textarea back to list
+                const text = editTextarea.value;
+                extractedLines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                renderResultsList();
+
+                viewListBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-800 shadow-sm transition-all';
+                viewEditBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+                resultsList.classList.remove('hidden');
+                editContainer.classList.add('hidden');
+            } else {
+                editTextarea.value = extractedLines.join('\n');
+                viewEditBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-800 shadow-sm transition-all';
+                viewListBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+                resultsList.classList.add('hidden');
+                editContainer.classList.remove('hidden');
+                editTextarea.focus();
+            }
+        }
+
+        viewListBtn.addEventListener('click', () => setView('list'));
+        viewEditBtn.addEventListener('click', () => setView('edit'));
+
+        editTextarea.addEventListener('input', () => {
+            const lines = editTextarea.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            resultCountBadge.textContent = `${lines.length} item`;
+            copyAllBtn.disabled = lines.length === 0;
+        });
+
+        // --- Render Results List ---
+        function renderResultsList() {
+            resultsList.innerHTML = '';
+            resultCountBadge.textContent = `${extractedLines.length} item`;
+            resultCountBadge.classList.remove('hidden');
+
+            if (extractedLines.length === 0) {
+                emptyState.classList.remove('hidden');
+                resultsList.classList.add('hidden');
+                editContainer.classList.add('hidden');
+                viewToggle.classList.add('hidden');
+                copyAllBtn.disabled = true;
+                return;
+            }
+
+            copyAllBtn.disabled = false;
+            viewToggle.classList.remove('hidden');
+
+            extractedLines.forEach((line, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all group';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-3 min-w-0 flex-1';
+
+                const num = document.createElement('span');
+                num.className = 'w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-500 text-[11px] font-semibold flex items-center justify-center shrink-0';
+                num.textContent = index + 1;
+
+                const textEl = document.createElement('span');
+                textEl.className = 'text-sm font-medium text-slate-800 break-words';
+                textEl.textContent = line;
+
+                left.appendChild(num);
+                left.appendChild(textEl);
+
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-colors shadow-sm';
+                copyBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    Salin
+                `;
+                copyBtn.addEventListener('click', () => {
+                    copyTextToClipboard(line, extractionMode === 'names' ? 'Nama berhasil disalin!' : 'Teks berhasil disalin!');
+                });
+
+                row.appendChild(left);
+                row.appendChild(copyBtn);
+                resultsList.appendChild(row);
+            });
+        }
+
+        // --- Copy All ---
+        copyAllBtn.addEventListener('click', () => {
+            const textToCopy = currentView === 'edit' ? editTextarea.value.trim() : extractedLines.join('\n');
+            if (textToCopy) {
+                copyTextToClipboard(textToCopy, 'Semua hasil berhasil disalin!');
+            }
+        });
+
+        // --- Gemini Vision API Call with Exponential Backoff ---
+        async function callGeminiWithRetry(payload, maxRetries = 3) {
+            const apiKey = ""; // Disediakan secara otomatis oleh environment
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const errData = await response.json().catch(() => ({}));
+                        throw new Error(errData?.error?.message || `Gagal memproses gambar (${response.status})`);
+                    }
+
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- Extract Action ---
+        extractBtn.addEventListener('click', async () => {
+            if (!currentBase64 || !currentMimeType) return;
+
+            hideError();
+            emptyState.classList.add('hidden');
+            resultsList.classList.add('hidden');
+            editContainer.classList.add('hidden');
+            viewToggle.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            // Button Loading State
+            extractBtn.disabled = true;
+            extractIcon.classList.add('hidden');
+            loadingSpinner.classList.remove('hidden');
+            extractBtnText.textContent = 'Mengekstrak...';
+
+            const prompt = extractionMode === 'names'
+                ? `Ekstrak HANYA nama lengkap orang yang ada di dalam gambar ini.
+Aturan ketat:
+- Tulis satu nama per baris.
+- Jangan sertakan nomor urut, tanda bullet, tanda strip, gelar jabatan yang tidak perlu, alamat, NIK, tanggal lahir, atau penjelasan tambahan apa pun.
+- Pertahankan ejaan nama sesuai gambar.
+- Jika sama sekali tidak ada nama orang di dalam gambar, balas persis dengan kata: TIDAK_ADA_NAMA`
+                : `Ekstrak seluruh teks yang terbaca di dalam gambar ini secara rapi dan akurat.
+- Pertahankan susunan baris yang mudah dibaca.
+- Jangan tambahkan komentar atau penjelasan pembuka/penutup.
+- Jika tidak ada teks yang terbaca, balas persis dengan kata: TIDAK_ADA_TEKS`;
+
+            const payload = {
+                contents: [{
+                    role: 'user',
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: currentMimeType,
+                                data: currentBase64
+                            }
+                        }
+                    ]
+                }]
+            };
+
+            try {
+                const result = await callGeminiWithRetry(payload);
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleaned = text.trim();
+
+                if (!cleaned || cleaned === 'TIDAK_ADA_NAMA' || cleaned === 'TIDAK_ADA_TEKS') {
+                    extractedLines = [];
+                    editTextarea.value = '';
+                    showError(extractionMode === 'names'
+                        ? 'Tidak ada nama orang yang terdeteksi di dalam gambar tersebut. Coba gambar yang lebih jelas atau gunakan mode "Semua Teks".'
+                        : 'Tidak ada teks yang terbaca di dalam gambar tersebut.');
+                    emptyState.classList.remove('hidden');
+                    resultCountBadge.classList.add('hidden');
+                    copyAllBtn.disabled = true;
+                } else {
+                    extractedLines = cleaned
+                        .split('\n')
+                        .map(line => line.replace(/^[-*•\d+.)]+\s*/, '').trim()) // Bersihkan bullet/nomor jika ada
+                        .filter(line => line.length > 0);
+                    
+                    if (extractionMode === 'all') {
+                        // Untuk mode semua teks, pertahankan baris apa adanya
+                        extractedLines = cleaned.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                    }
+
+                    editTextarea.value = extractedLines.join('\n');
+                    renderResultsList();
+                    setView('list');
+                    showToast(`Berhasil menemukan ${extractedLines.length} item!`);
+                }
+            } catch (err) {
+                console.error(err);
+                showError('Gagal mengekstrak teks dari gambar. Pastikan koneksi stabil lalu coba lagi.');
+                emptyState.classList.remove('hidden');
+            } finally {
+                loadingState.classList.add('hidden');
+                extractBtn.disabled = false;
+                extractIcon.classList.remove('hidden');
+                loadingSpinner.classList.add('hidden');
+                extractBtnText.textContent = extractionMode === 'names' ? 'Ekstrak Nama' : 'Ekstrak Semua Teks';
+            }
+        });
+    </script>
 </body>
 </html>
