@@ -487,16 +487,21 @@
             let bestLength = 0;
 
             for (let index = 0; index < variants.length; index += 1) {
-                const result = await window.Tesseract.recognize(variants[index], 'eng+ind', {
-                    logger: (progress) => {
-                        if (progress.status === 'recognizing text' && progress.progress) {
-                            const percent = Math.round(progress.progress * 100);
-                            extractBtnText.textContent = `Mengekstrak... ${percent}%`;
-                        }
-                    },
-                    tessedit_pageseg_mode: index === 0 ? '11' : '6',
-                    preserve_interword_spaces: '1'
-                });
+                let result;
+                try {
+                    result = await window.Tesseract.recognize(variants[index], 'eng', {
+                        logger: (progress) => {
+                            if (progress.status === 'recognizing text' && progress.progress) {
+                                const percent = Math.round(progress.progress * 100);
+                                extractBtnText.textContent = `Mengekstrak... ${percent}%`;
+                            }
+                        },
+                        tessedit_pageseg_mode: index === 0 ? '11' : '6',
+                        preserve_interword_spaces: '1'
+                    });
+                } catch (error) {
+                    continue;
+                }
 
                 const text = (result?.data?.text || '')
                     .replace(/[|]/g, 'I')
@@ -634,11 +639,26 @@
 
                 if (!cleaned || extracted.length === 0) {
                     extractedLines = [];
-                    editTextarea.value = '';
-                    showError('Tidak ada nama yang terbaca di dalam gambar tersebut.');
-                    emptyState.classList.remove('hidden');
-                    resultCountBadge.classList.add('hidden');
-                    copyAllBtn.disabled = true;
+                    if (cleaned) {
+                        editTextarea.value = cleaned;
+                        emptyState.classList.add('hidden');
+                        editContainer.classList.remove('hidden');
+                        viewToggle.classList.remove('hidden');
+                        currentView = 'edit';
+                        viewEditBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-800 shadow-sm transition-all';
+                        viewListBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-all';
+                        const rawLineCount = cleaned.split(/\r?\n/).map(line => line.trim()).filter(Boolean).length;
+                        resultCountBadge.textContent = `${rawLineCount} teks`;
+                        resultCountBadge.classList.remove('hidden');
+                        copyAllBtn.disabled = false;
+                        showError('Nama belum dapat dipisahkan otomatis. Teks mentah tersedia pada tab Edit Teks.');
+                    } else {
+                        editTextarea.value = '';
+                        showError('Tidak ada teks yang terbaca di dalam gambar tersebut.');
+                        emptyState.classList.remove('hidden');
+                        resultCountBadge.classList.add('hidden');
+                        copyAllBtn.disabled = true;
+                    }
                 } else {
                     extractedLines = extracted;
 
