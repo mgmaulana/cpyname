@@ -104,14 +104,14 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-2">Mode Ekstraksi</label>
                         <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
                             <button type="button" id="modeNamesBtn" data-mode="names" class="mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm">
-                                Hanya Nama
+                                Ekstrak Nama
                             </button>
                             <button type="button" id="modeAllBtn" data-mode="all" class="mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
-                                Semua Teks
+                                Teks & Nomor
                             </button>
                         </div>
                         <p id="modeDescription" class="text-[11px] text-slate-500 mt-2">
-                            AI akan menyaring dan mengambil nama orang saja (tanpa alamat, NIK, atau teks lain).
+                            Mengambil nama orang saja tanpa alamat, NIK, atau teks lain.
                         </p>
                     </div>
 
@@ -404,13 +404,13 @@
             if (mode === 'names') {
                 modeNamesBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
                 modeAllBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
-                modeDescription.textContent = 'AI akan menyaring dan mengambil nama orang saja (tanpa alamat, NIK, atau teks lain).';
+                modeDescription.textContent = 'Mengambil nama orang saja tanpa alamat, NIK, atau teks lain.';
                 extractBtnText.textContent = 'Ekstrak Nama';
             } else {
                 modeAllBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm';
                 modeNamesBtn.className = 'mode-btn py-2 px-3 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900';
-                modeDescription.textContent = 'AI akan mengekstrak seluruh teks yang terbaca di dalam gambar secara lengkap.';
-                extractBtnText.textContent = 'Ekstrak Semua Teks';
+                modeDescription.textContent = 'Mengekstrak nama, seluruh teks, dan angka yang terbaca di dalam gambar.';
+                extractBtnText.textContent = 'Ekstrak Teks & Nomor';
             }
         }
 
@@ -518,21 +518,63 @@
                 throw new Error('Pustaka OCR belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.');
             }
 
-            const imageDataUrl = `data:${currentMimeType};base64,${currentBase64}`;
-            const result = await window.Tesseract.recognize(imageDataUrl, 'eng+ind', {
+            const originalImage = await loadImageFromDataUrl(
+                `data:${currentMimeType};base64,${currentBase64}`
+            );
+            const preparedImage = prepareImageForOcr(originalImage);
+            const result = await window.Tesseract.recognize(preparedImage, 'eng+ind', {
                 logger: (progress) => {
                     if (progress.status === 'recognizing text' && progress.progress) {
                         const percent = Math.round(progress.progress * 100);
                         extractBtnText.textContent = `Mengekstrak... ${percent}%`;
                     }
-                }
+                },
+                tessedit_pageseg_mode: '11',
+                preserve_interword_spaces: '1'
             });
 
             return (result?.data?.text || '').trim();
         }
 
+        function loadImageFromDataUrl(dataUrl) {
+            return new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error('Gambar gagal diproses untuk OCR.'));
+                image.src = dataUrl;
+            });
+        }
+
+        function prepareImageForOcr(image) {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(4, Math.max(2, 1600 / Math.min(image.naturalWidth, image.naturalHeight)));
+            canvas.width = Math.round(image.naturalWidth * scale);
+            canvas.height = Math.round(image.naturalHeight * scale);
+
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+            for (let index = 0; index < pixels.data.length; index += 4) {
+                const gray = pixels.data[index] * 0299
+                    + pixels.data[index + 1] * 0.587
+                    + pixels.data[index + 2] * 0.114;
+                const contrast = gray < 170 ? 0 : 255;
+                pixels.data[index] = contrast;
+                pixels.data[index + 1] = contrast;
+                pixels.data[index + 2] = contrast;
+            }
+            context.putImageData(pixels, 0, 0);
+
+            return canvas.toDataURL('image/png');
+        }
+
         function extractLikelyNames(text) {
-            const blacklist = /^(nama|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan)$/i;
+            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun)$/i;
 
             const lines = text
                 .split(/\r?\n/)
@@ -556,14 +598,14 @@
                 if (
                     cleaned.length < 3 ||
                     cleaned.length > 60 ||
-                    words.length > 6 ||
+                    words.length > 7 ||
                     blacklist.test(cleaned) ||
                     /\d/.test(cleaned)
                 ) {
                     continue;
                 }
 
-                if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/.test(cleaned) ||
+                if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*$/.test(cleaned) ||
                     /^[A-Z][A-Z\s.'-]+$/.test(cleaned)) {
                     if (!names.some(name => name.toLowerCase() === cleaned.toLowerCase())) {
                         names.push(cleaned);
@@ -602,7 +644,7 @@
                     editTextarea.value = '';
                     showError(extractionMode === 'names'
                         ? 'Tidak ada nama orang yang terdeteksi di dalam gambar tersebut. Coba gambar yang lebih jelas atau gunakan mode "Semua Teks".'
-                        : 'Tidak ada teks yang terbaca di dalam gambar tersebut.');
+                        : 'Tidak ada teks atau nomor yang terbaca di dalam gambar tersebut.');
                     emptyState.classList.remove('hidden');
                     resultCountBadge.classList.add('hidden');
                     copyAllBtn.disabled = true;
@@ -625,7 +667,7 @@
                 extractBtn.disabled = false;
                 extractIcon.classList.remove('hidden');
                 loadingSpinner.classList.add('hidden');
-                extractBtnText.textContent = extractionMode === 'names' ? 'Ekstrak Nama' : 'Ekstrak Semua Teks';
+                extractBtnText.textContent = extractionMode === 'names' ? 'Ekstrak Nama' : 'Ekstrak Teks & Nomor';
             }
         });
     </script>
