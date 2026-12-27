@@ -521,19 +521,40 @@
             const originalImage = await loadImageFromDataUrl(
                 `data:${currentMimeType};base64,${currentBase64}`
             );
-            const preparedImage = prepareImageForOcr(originalImage);
-            const result = await window.Tesseract.recognize(preparedImage, 'eng+ind', {
-                logger: (progress) => {
-                    if (progress.status === 'recognizing text' && progress.progress) {
-                        const percent = Math.round(progress.progress * 100);
-                        extractBtnText.textContent = `Mengekstrak... ${percent}%`;
-                    }
-                },
-                tessedit_pageseg_mode: '11',
-                preserve_interword_spaces: '1'
-            });
+            const variants = [
+                prepareImageForOcr(originalImage, 'contrast'),
+                prepareImageForOcr(originalImage, 'gray'),
+                prepareImageForOcr(originalImage, 'original')
+            ];
 
-            return (result?.data?.text || '').trim();
+            let bestText = '';
+            let bestLength = 0;
+
+            for (let index = 0; index < variants.length; index += 1) {
+                const result = await window.Tesseract.recognize(variants[index], 'eng+ind', {
+                    logger: (progress) => {
+                        if (progress.status === 'recognizing text' && progress.progress) {
+                            const percent = Math.round(progress.progress * 100);
+                            extractBtnText.textContent = `Mengekstrak... ${percent}%`;
+                        }
+                    },
+                    tessedit_pageseg_mode: index === 0 ? '11' : '6',
+                    preserve_interword_spaces: '1'
+                });
+
+                const text = (result?.data?.text || '')
+                    .replace(/[|]/g, 'I')
+                    .replace(/[^\S\r\n]+/g, ' ')
+                    .replace(/\n{3,}/g, '\n\n')
+                    .trim();
+
+                if (text.length > bestLength) {
+                    bestText = text;
+                    bestLength = text.length;
+                }
+            }
+
+            return bestText;
         }
 
         function loadImageFromDataUrl(dataUrl) {
@@ -545,7 +566,7 @@
             });
         }
 
-        function prepareImageForOcr(image) {
+        function prepareImageForOcr(image, mode) {
             const canvas = document.createElement('canvas');
             const scale = Math.min(4, Math.max(2, 1600 / Math.min(image.naturalWidth, image.naturalHeight)));
             canvas.width = Math.round(image.naturalWidth * scale);
@@ -560,13 +581,15 @@
 
             const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
             for (let index = 0; index < pixels.data.length; index += 4) {
-                const gray = pixels.data[index] * 0299
+                const gray = pixels.data[index] * 0.299
                     + pixels.data[index + 1] * 0.587
                     + pixels.data[index + 2] * 0.114;
-                const contrast = gray < 170 ? 0 : 255;
-                pixels.data[index] = contrast;
-                pixels.data[index + 1] = contrast;
-                pixels.data[index + 2] = contrast;
+                let value = gray;
+                if (mode === 'contrast') value = gray < 190 ? 0 : 255;
+                if (mode === 'original') value = Math.max(0, Math.min(255, (gray - 128) * 1.35 + 128));
+                pixels.data[index] = value;
+                pixels.data[index + 1] = value;
+                pixels.data[index + 2] = value;
             }
             context.putImageData(pixels, 0, 0);
 
