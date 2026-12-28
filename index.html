@@ -527,7 +527,11 @@
             for (const text of textVariants) {
                 for (const line of text.split(/\r?\n/)) {
                     const normalized = line.replace(/\s+/g, ' ').trim();
-                    const key = normalized.toLowerCase();
+                    const key = normalized
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9\s]/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
                     if (!normalized || seenLines.has(key)) continue;
                     seenLines.add(key);
                     mergedLines.push(normalized);
@@ -580,6 +584,11 @@
             const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow|proteksi|xtra|arsam|bik|qris|qr|seabank|bank|beneficiary|list|save|to)$/i;
 
             const interfaceText = /^(ganti\s+(profil|foto|gambar)|edit\s+(profile|profil)|profile|profil|refresh|bagikan|share|bikin|buat|save\s+to\s+(beneficiary|.*list)|save|beneficiary|.*beneficiary.*list)$/i;
+            const normalizeName = value => value
+                .toUpperCase()
+                .replace(/[^A-Z\s]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
 
             const lines = text
                 .split(/\r?\n/)
@@ -656,17 +665,21 @@
                     /^[A-Za-z][A-Za-z\s.'-]+$/.test(cleaned) &&
                     !/https?|www|\.com|\.id|@|merchant|protection|bik|or|and|the/i.test(cleaned)
                 ) {
-                    if (!names.some(name => name.toLowerCase() === cleaned.toLowerCase())) {
+                    const normalizedCleaned = normalizeName(cleaned);
+                    if (!names.some(name => normalizeName(name) === normalizedCleaned)) {
                         names.push(cleaned);
                     }
                 }
             }
 
-            return names.length > 0
-                ? names
-                : fallbackNames.filter((name, index) =>
-                    fallbackNames.findIndex(item => item.toLowerCase() === name.toLowerCase()) === index
-                );
+            if (names.length > 0) {
+                return names;
+            }
+
+            return fallbackNames.filter((name, index, allNames) => {
+                const normalizedName = normalizeName(name);
+                return allNames.findIndex(item => normalizeName(item) === normalizedName) === index;
+            });
         }
 
         // --- Extract Action ---
