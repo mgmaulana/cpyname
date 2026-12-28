@@ -507,7 +507,18 @@
                     .replace(/\n{3,}/g, '\n\n')
                     .trim();
 
+                const dataLines = Array.isArray(result?.data?.lines)
+                    ? result.data.lines
+                        .filter(line => {
+                            const confidence = Number(line?.confidence);
+                            return !Number.isFinite(confidence) || confidence >= 35;
+                        })
+                        .map(line => (line.text || '').trim())
+                        .filter(Boolean)
+                    : [];
+
                 if (text) textVariants.push(text);
+                if (dataLines.length > 0) textVariants.push(dataLines.join('\n'));
             }
 
             const mergedLines = [];
@@ -606,6 +617,11 @@
                     repeatedCharacterCount > Math.max(2, Math.floor(cleaned.length * 0.25)) ||
                     !/[aeiou]/i.test(cleaned) ||
                     /^[bcdfghjklmnpqrstvwxyz]{6,}$/i.test(cleaned);
+                const looksLikeName =
+                    (words.length === 1 && words[0].length >= 4) ||
+                    (words.length >= 2 &&
+                        words.length <= 5 &&
+                        words.every(word => word.length >= 2));
                 const isSafeFallbackName =
                     cleaned.length >= 2 &&
                     cleaned.length <= 60 &&
@@ -614,7 +630,7 @@
                     !looksLikeJunk &&
                     !/https?|www|\.com|\.id|@|\d/i.test(cleaned);
 
-                if (isSafeFallbackName && !blacklist.test(cleaned) && !interfaceText.test(cleaned)) {
+                if (looksLikeName && isSafeFallbackName && !blacklist.test(cleaned) && !interfaceText.test(cleaned)) {
                     fallbackNames.push(cleaned);
                 }
 
@@ -625,6 +641,7 @@
                     /^[A-Za-z]{1}$/.test(cleaned) ||
                     cleaned.length > 60 ||
                     words.length > 7 ||
+                    !looksLikeName ||
                     looksLikeJunk ||
                     blacklist.test(cleaned) ||
                     interfaceText.test(cleaned) ||
