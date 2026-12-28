@@ -482,9 +482,7 @@
                 prepareImageForOcr(originalImage, 'gray'),
                 prepareImageForOcr(originalImage, 'original')
             ];
-
-            let bestText = '';
-            let bestLength = 0;
+            const textVariants = [];
 
             for (let index = 0; index < variants.length; index += 1) {
                 let result;
@@ -509,13 +507,23 @@
                     .replace(/\n{3,}/g, '\n\n')
                     .trim();
 
-                if (text.length > bestLength) {
-                    bestText = text;
-                    bestLength = text.length;
+                if (text) textVariants.push(text);
+            }
+
+            const mergedLines = [];
+            const seenLines = new Set();
+
+            for (const text of textVariants) {
+                for (const line of text.split(/\r?\n/)) {
+                    const normalized = line.replace(/\s+/g, ' ').trim();
+                    const key = normalized.toLowerCase();
+                    if (!normalized || seenLines.has(key)) continue;
+                    seenLines.add(key);
+                    mergedLines.push(normalized);
                 }
             }
 
-            return bestText;
+            return mergedLines.join('\n');
         }
 
         function loadImageFromDataUrl(dataUrl) {
@@ -564,10 +572,10 @@
 
             const lines = text
                 .split(/\r?\n/)
-                .map(line => line
+                .flatMap(line => line
                     .replace(/^[\s\-*•|:]+/, '')
-                    .replace(/\s+/g, ' ')
-                    .trim())
+                    .split(/[|;,\/&]|\b(?:dan|and)\b/i))
+                .map(line => line.replace(/\s+/g, ' ').trim())
                 .filter(Boolean);
 
             const names = [];
@@ -576,7 +584,6 @@
             for (const line of lines) {
                 let cleaned = line
                     .replace(/^[\d]+\s*[.)-]?\s*/, '')
-                    .replace(/[,;].*$/, '')
                     .replace(/[^A-Za-z\s.'-]/g, '')
                     .replace(/\s+/g, ' ')
                     .trim();
