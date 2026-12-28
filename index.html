@@ -566,9 +566,9 @@
         }
 
         function extractLikelyNames(text) {
-            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow|proteksi|xtra|arsam|bik|qris|qr)$/i;
+            const blacklist = /^(nama|penerima|name|alamat|address|nik|no|nomor|ttl|tempat|tanggal|lahir|jenis|kelamin|agama|pekerjaan|warga|negara|berlaku|rt|rw|kel|desa|kecamatan|kabupaten|kota|provinsi|signature|tanda|tangan|menerima|jumlah|uang|rupiah|id|kode|akun|refresh|profile|profil|share|bagikan|online|offline|verified|verifikasi|pow|proteksi|xtra|arsam|bik|qris|qr|seabank|bank|beneficiary|list|save|to)$/i;
 
-            const interfaceText = /^(ganti\s+(profil|foto|gambar)|edit\s+(profile|profil)|profile|profil|refresh|bagikan|share|bikin|buat)$/i;
+            const interfaceText = /^(ganti\s+(profil|foto|gambar)|edit\s+(profile|profil)|profile|profil|refresh|bagikan|share|bikin|buat|save\s+to\s+(beneficiary|.*list)|save|beneficiary|.*beneficiary.*list)$/i;
 
             const lines = text
                 .split(/\r?\n/)
@@ -590,6 +590,10 @@
 
                 cleaned = cleaned
                     .replace(/^(?:nama\s+(?:penerima|nama)?|name|penerima|pow|profile|profil)\s*/i, '')
+                    .trim();
+
+                cleaned = cleaned
+                    .replace(/\s+(?:seabank|bank|beneficiary(?:\s+list)?|save(?:\s+to)?(?:\s+.*)?)$/i, '')
                     .trim();
 
                 cleaned = cleaned.replace(/^i\s+(?=[A-Za-z])/i, '').trim();
